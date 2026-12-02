@@ -2,7 +2,7 @@
 import io, re, json, sys
 import pdfplumber
 
-JURNAL_RE = re.compile(r"F\s*/\s*O\s+Journal\s+Transaction", re.I)
+JURNAL_RE = re.compile(r"F\s*/\s*O\s*Journal\s*Transaction", re.I)
 HDR = ["Date", "RmNo", "Bill-No", "ArtNo", "Description", "Voucher", "Department", "Qty", "Amount", "Guest",
        "Bill", "SegmentCode", "Check", "Time"]
 DATE_RE = re.compile(r"^\d{2}/\d{2}/\d{2}$")
@@ -99,7 +99,7 @@ def _row(ln, col):
 def parse_jurnal_pdf(data):
     """Jurnal FO VHP (F/O Journal Transaction). Dikenali dari ISI file. Return None bila bukan jurnal."""
     with pdfplumber.open(io.BytesIO(data)) as pdf:
-        first = pdf.pages[0].extract_text() or ""
+        first = pdf.pages[0].extract_text(x_tolerance=1.5) or ""   # 2 Des 2026: x_tolerance kecil, beberapa PDF VHP spasinya rapat (F/OJournalTransaction)
         if not JURNAL_RE.search(first[:1500]):
             return None
         hotel = first.splitlines()[0]

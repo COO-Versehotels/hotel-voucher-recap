@@ -983,6 +983,8 @@ IHL_ROW = re.compile(r"^\s*\d{1,3}\s+(\S{1,6})\s+(\S+)\s+(.+?)\s+(?:([\d,]{3,}(?
                      r"([A-Za-z]{3})\s+(.*?)\s+(\d{2}/\d{2}/\d{2})\s+(\d{2}/\d{2}/\d{2})\b(.*)$")
 IHL_HEAD = re.compile(r"IN\s*HOUSE\s*GUEST\s*LIST", re.I)
 PERIOD_RE = re.compile(r"Period\s*:\s*(\d{2}/\d{2}/\d{2})", re.I)
+# 17 Des 2026: Guest In House Oak Tree: "Resident Guest List - Arrival Date 16/12/26" (tanggal bisnis = tanggal di judul)
+RESIDENT_TGL_RE = re.compile(r"Resident\s+Guest\s+List\s*-?\s*Arrival\s+Date\s*:?\s*(\d{2}/\d{2}/\d{2})", re.I)
 VHP_SOURCES = re.compile(r"^(\[[^\]]+\],?|TRAVELOKA\s+TERA|TRAVELOKA|AGODA|BOOKING\.COM|TIKET\.COM|TIKET|C-TRIP|CTRIP|TRIP\.COM|"
                          r"EXPEDIA|BOOKNLINK|BOOKANDLINK)\s*", re.I)
 VHP_REPORT = re.compile(r"Guest\s+Arrival\s+List|Resident\s+Guest\s+List|Departed\s+Guest\s+List|Guest\s+List|"
@@ -1032,7 +1034,7 @@ def vhp_period(data):
     import pdfplumber
     with pdfplumber.open(io.BytesIO(data)) as pdf:
         head = (pdf.pages[0].extract_text() or "")[:1500] if pdf.pages else ""
-    m = PERIOD_RE.search(head)
+    m = PERIOD_RE.search(head) or RESIDENT_TGL_RE.search(head)   # 17 Des 2026: format Oak Tree tanpa "Period"
     return _iso(m.group(1)) if m else None
 
 

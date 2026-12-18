@@ -1034,7 +1034,9 @@ def vhp_period(data):
     import pdfplumber
     with pdfplumber.open(io.BytesIO(data)) as pdf:
         head = (pdf.pages[0].extract_text() or "")[:1500] if pdf.pages else ""
-    m = PERIOD_RE.search(head) or RESIDENT_TGL_RE.search(head)   # 17 Des 2026: format Oak Tree tanpa "Period"
+    # "Period" / "Resident Guest List - Arrival Date" = tanggal sistem VHP saat dicetak
+    # (sebelum Night Audit = tanggal bisnis, sesudah Night Audit = tanggal bisnis + 1)
+    m = PERIOD_RE.search(head) or RESIDENT_TGL_RE.search(head)
     return _iso(m.group(1)) if m else None
 
 
@@ -1190,6 +1192,14 @@ def arrival_sync(unit, dry_run=False, revisi=True):
         log("   ~ cek laporan VHP gagal (dicoba lagi nanti):", _e(e))
         return 0
     saved = 0
+    rev_tgl = {}   # 18 Des 2026: tanggal bisnis dari Room Revenue Breakdown per folder tanggal (untuk Guest In House)
+    for f in files:
+        try:
+            rb0 = parse_rev_breakdown(base64.b64decode(f["pdf_base64"]))
+            if rb0:
+                rev_tgl[f["date"]] = rb0
+        except Exception:
+            pass
     for f in files:
         try:
             data = base64.b64decode(f["pdf_base64"])
@@ -1235,6 +1245,16 @@ def arrival_sync(unit, dry_run=False, revisi=True):
                     per = vhp_period(data)
                 except Exception:
                     per = None
+                # 18 Des 2026: tanggal di isi Guest In House = tanggal sistem saat dicetak (bisa tanggal bisnis + 1),
+                # jadi folder tanggal dipercaya bila isinya = folder atau folder + 1. Bukti lebih kuat: Room Revenue
+                # Breakdown di folder yang sama menyebut tanggal bisnis lain -> folder salah, pakai tanggal itu.
+                besok = (dt.date.fromisoformat(tgl) + dt.timedelta(days=1)).isoformat()
+                if rev_tgl.get(tgl) and rev_tgl[tgl] != tgl:
+                    per = rev_tgl[tgl]
+                elif per in (tgl, besok):
+                    per = None
+                elif per:
+                    per = (dt.date.fromisoformat(per) - dt.timedelta(days=1)).isoformat()
                 if per and per != tgl:
                     log(f"   ~ Guest In House ada di folder {tgl}, isinya tanggal {per} -> dicatat untuk {per}")
                     na_masalah(unit, f, "beda_tanggal", dry_run, isi=per)

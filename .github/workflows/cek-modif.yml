@@ -1,0 +1,38 @@
+name: Cek Modifikasi Bookandlink
+
+# Manual, READ-ONLY (26 Des 2026). Daftar email "Modification" Bookandlink N hari terakhir per unit: waktu, OTA, Booking ID,
+# tanggal inap. Tanpa nama tamu. Untuk memastikan perubahan booking ikut tercatat di Log Voucher.
+on:
+  workflow_dispatch:
+    inputs:
+      hari:
+        description: "Berapa hari ke belakang"
+        default: "30"
+
+jobs:
+  cek:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Verse Lite Gajah Mada
+        if: always()
+        env: { HARI: "${{ inputs.hari }}", UNIT_NAME: "Verse Lite Gajah Mada", IMAP_HOST: "${{ secrets.IMAP_HOST }}", IMAP_USER: "${{ secrets.IMAP_USER_LITE }}", IMAP_PASS: "${{ secrets.IMAP_PASS_LITE }}" }
+        run: python cek_modif.py
+      - name: Oak Tree Mahakam Blok M
+        if: always()
+        env: { HARI: "${{ inputs.hari }}", UNIT_NAME: "Oak Tree Mahakam Blok M", IMAP_HOST: "${{ secrets.IMAP_HOST }}", IMAP_USER: "${{ secrets.IMAP_USER_OAK }}", IMAP_PASS: "${{ secrets.IMAP_PASS_OAK }}" }
+        run: python cek_modif.py
+      - name: Verse Hotel Cirebon
+        if: always()
+        env: { HARI: "${{ inputs.hari }}", UNIT_NAME: "Verse Hotel Cirebon", IMAP_HOST: "${{ secrets.IMAP_HOST_VH }}", IMAP_USER: "${{ secrets.IMAP_USER_CRB }}", IMAP_PASS: "${{ secrets.IMAP_PASS_CRB }}" }
+        run: python cek_modif.py
+      - name: Verse Luxe Hotel Wahid Hasyim
+        if: always()
+        env: { HARI: "${{ inputs.hari }}", UNIT_NAME: "Verse Luxe Hotel Wahid Hasyim", IMAP_HOST: "${{ secrets.IMAP_HOST_VH }}", IMAP_USER: "${{ secrets.IMAP_USER_LUXE }}", IMAP_PASS: "${{ secrets.IMAP_PASS_LUXE }}" }
+        run: python cek_modif.py

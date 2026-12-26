@@ -570,6 +570,12 @@ def parse_bookandlink(L, subject):
     sysr = (L.after(r"^System room") or "").split(":")[0].strip()
     if sysr and not re.fullmatch(r"N/?A|-", sysr, re.I):
         r["tipe_kamar"] = sysr
+    # 26 Des 2026: 1 booking beberapa kamar BEDA TIPE (Cirebon #6625200242: 3 Deluxe Triple + 2 Superior) -> semua tipe dicatat
+    # "Deluxe Triple Room + Superior Room" (Apps Script cocokkan kamar VHP dengan salah satu tipe); dulu hanya tipe kamar pertama
+    semua = [x.split(":")[0].strip() for x in re.findall(r"System room\s*\n?\s*:\s*([^\n]+)", L.text)]
+    semua = list(dict.fromkeys(x for x in semua if x and not re.fullmatch(r"N/?A|-", x, re.I)))
+    if len(semua) > 1:
+        r["tipe_kamar"] = " + ".join(semua)
     ng = L.after(r"^Number of guest")
     rooms = len(re.findall(r"Room Reservation\s*#", L.text))
     r["kamar"] = str(rooms) if rooms else ""

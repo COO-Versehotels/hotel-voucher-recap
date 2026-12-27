@@ -793,6 +793,13 @@ _ADA_OFF = []   # server Apps Script versi lama (belum kenal 'ada_booking') -> t
 _BIDS = {}      # unit -> set Booking ID yang sudah tercatat (dikirim server sekali per run lewat 'check', 17 Okt 2026)
 
 
+_KUNCI = {}     # unit -> set "Jenis|Booking ID|Check-in|Check-out" yang sudah ada di Log Voucher (hanya TARIK ULANG, 27 Des 2026)
+
+
+def _kunci_rec(rec):
+    return f"{rec.get('jenis') or ''}|{rec.get('booking_id') or ''}|{str(rec.get('checkin') or '')[:10]}|{str(rec.get('checkout') or '')[:10]}"
+
+
 def _ada_booking(unit, bid):
     """Booking ID ini sudah tercatat? Pakai daftar dari server (sekali per run); server lama -> tanya per email.
     Gagal -> False: simpan, server tetap cegah dobel."""
@@ -1333,8 +1340,10 @@ def _proses_email(M, unit, since, before, backfill, dry_run, stats, min_ci):
 
     seen, need_price = set(), set()
     if not dry_run and ids:
-        out = gas_post({"action": "check", "unit": unit, "message_ids": [v for v in ids.values() if v]})
+        out = gas_post({"action": "check", "unit": unit, "message_ids": [v for v in ids.values() if v], "kunci": bool(backfill)})
         seen = set(out.get("seen", []))
+        if backfill and isinstance(out.get("kunci"), list):
+            _KUNCI[unit] = set(str(k) for k in out["kunci"])
         if isinstance(out.get("bids"), list):
             _BIDS[unit] = set(str(b) for b in out["bids"])
         need_price = set(out.get("need_price", []))
@@ -1361,6 +1370,9 @@ def _proses_email(M, unit, since, before, backfill, dry_run, stats, min_ci):
                 rec, pdf, info = process_message(raw, unit, render_pdf=False)
                 if rec is None or not rec.get("checkin") or str(rec["checkin"]) < min_ci:
                     stats["lama"] = stats.get("lama", 0) + 1
+                    continue
+                if unit in _KUNCI and _kunci_rec(rec) in _KUNCI[unit]:   # 27 Des: booking sama sudah tercatat (email kiriman ulang OTA)
+                    stats["dobel"] = stats.get("dobel", 0) + 1
                     continue
                 if not dry_run:
                     rec, pdf, info = process_message(raw, unit, render_pdf=True)
@@ -1395,6 +1407,8 @@ def _proses_email(M, unit, since, before, backfill, dry_run, stats, min_ci):
             gas_post({"action": "save", "record": rec, "filename": info,
                       "pdf_base64": base64.b64encode(pdf).decode() if pdf else ""})
             stats["saved"] += 1
+            if unit in _KUNCI and rec.get("booking_id"):
+                _KUNCI[unit].add(_kunci_rec(rec))
             if unit in _BIDS and rec.get("booking_id") and rec.get("jenis") != "CANCEL":
                 _BIDS[unit].add(str(rec["booking_id"]))   # salinan Bookandlink berikutnya di run ini langsung dikenali
         except Exception as e:

@@ -1312,7 +1312,7 @@ def fetch_header_ids(M, uids):
     return out
 
 
-BF_STEP_DAYS = 10   # lebar jendela tarik-ulang otomatis email lama per jalan (kecil supaya tidak kena batas waktu job)
+BF_STEP_DAYS = 30   # 27 Des 2026: 10 -> 30 (tarik ulang Mei-Sep, 10 hari makan 1-3,5 menit per unit) · lebar jendela tarik-ulang otomatis email lama per jalan (kecil supaya tidak kena batas waktu job)
 BF_MAX_MENIT = 12   # tarik-ulang otomatis dilewati bila unit ini sudah memakai waktu lebih dari ini pada jalan tsb
 BF_STOP_MENIT = 15  # tarik-ulang yang sedang berjalan dijeda bila unit ini sudah memakai waktu lebih dari ini (job dibagi 4 unit)
 _T0 = time.time()

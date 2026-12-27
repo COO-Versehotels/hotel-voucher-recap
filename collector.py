@@ -1373,6 +1373,11 @@ def _proses_email(M, unit, since, before, backfill, dry_run, stats, min_ci):
                     continue
                 if unit in _KUNCI and _kunci_rec(rec) in _KUNCI[unit]:   # 27 Des: booking sama sudah tercatat (email kiriman ulang OTA)
                     stats["dobel"] = stats.get("dobel", 0) + 1
+                    if not dry_run and ids.get(uid):   # dicatat DILEWATI -> email ini tidak dibaca ulang di jalan berikutnya
+                        try:
+                            gas_post({"action": "skip", "message_id": ids[uid], "reason": "Duplikat (tarik ulang): booking sudah tercatat"}, retries=2)
+                        except Exception as e:
+                            log(f"   ~ gagal catat skip dobel (dicoba lagi nanti): {_e(e)}")
                     continue
                 if not dry_run:
                     rec, pdf, info = process_message(raw, unit, render_pdf=True)

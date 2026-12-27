@@ -48,7 +48,12 @@ def _row(ln, col):
     art = ""
     if i < len(tk) and re.fullmatch(r"\d{4}", tk[i][0]):
         art = tk[i][0]; i += 1
-    j = next((k for k in range(i, len(tk)) if NUM_RE.match(tk[k][0])), None)
+    # 27 Des 2026: angka di DESKRIPSI (mis. "LCO 14.00", "JAM 13.13") jangan dibaca sebagai Amount -> Amount harus di kolom
+    # Department/Qty/Amount (sebelah kanan kolom Voucher). Cadangan: angka pertama (cara lama).
+    ax = col.get("Department", col.get("Qty", 0)) - 12
+    j = next((k for k in range(i, len(tk)) if NUM_RE.match(tk[k][0]) and tk[k][1] >= ax), None)
+    if j is None:
+        j = next((k for k in range(i, len(tk)) if NUM_RE.match(tk[k][0])), None)
     if j is None:
         return None
     amount = _num(tk[j][0])

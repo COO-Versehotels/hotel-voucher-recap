@@ -1,0 +1,50 @@
+name: Tarik voucher dari email reservasi (manual)
+# 29 Des 2026: tarik voucher lama dari reservation@ (kotak bersama 4 unit) per jendela tanggal.
+# lookback_days = mulai berapa hari lalu, before_days = sampai berapa hari lalu (0 = sekarang).
+on:
+  workflow_dispatch:
+    inputs:
+      lookback_days: { description: "Mulai (hari lalu)", default: "30" }
+      before_days: { description: "Sampai (hari lalu, 0 = sekarang)", default: "0" }
+      unit: { description: "Unit (kosong = semua)", default: "" }
+jobs:
+  tarik:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        include:
+          - { unit: "Verse Lite Gajah Mada", pola: "gajah ?mada|verse lite|1632391|2045593|10028056" }
+          - { unit: "Oak Tree Mahakam Blok M", pola: "oak ?tree|461895|544160|10007021" }
+          - { unit: "Verse Hotel Cirebon", pola: "cirebon|1254483|1850450|10015654" }
+          - { unit: "Verse Luxe Hotel Wahid Hasyim", pola: "wahid hasyim|verse luxe|2640464|2283761|10036666" }
+    env:
+      GAS_URL: ${{ secrets.GAS_URL }}
+      GAS_TOKEN: ${{ secrets.GAS_TOKEN }}
+      LOOKBACK_DAYS: ${{ github.event.inputs.lookback_days }}
+      BEFORE_DAYS: ${{ github.event.inputs.before_days }}
+      PW_LAZY: '1'
+      LOG_PUBLIK: '1'
+      RSV_MODE: '1'
+    steps:
+      - uses: actions/checkout@v4
+        if: github.event.inputs.unit == '' || github.event.inputs.unit == matrix.unit
+      - uses: actions/setup-python@v5
+        if: github.event.inputs.unit == '' || github.event.inputs.unit == matrix.unit
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -r requirements.txt
+        if: github.event.inputs.unit == '' || github.event.inputs.unit == matrix.unit
+      - name: Tarik ${{ matrix.unit }}
+        if: github.event.inputs.unit == '' || github.event.inputs.unit == matrix.unit
+        env:
+          UNIT_NAME: ${{ matrix.unit }}
+          HOTEL_PATTERN: ${{ matrix.pola }}
+          IMAP_HOST: ${{ secrets.IMAP_HOST_VH }}
+          IMAP_PORT: "993"
+          IMAP_USER: ${{ secrets.IMAP_USER_RSV }}
+          IMAP_PASS: ${{ secrets.IMAP_PASS_RSV }}
+        run: python collector.py

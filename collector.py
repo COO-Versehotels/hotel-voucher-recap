@@ -817,6 +817,13 @@ def _ada_booking(unit, bid):
         return False
 
 
+# 29 Des 2026: mode kotak email bersama (RSV_MODE=1, mis. reservation@versehotels.com untuk 4 unit):
+# HOTEL_PATTERN = regex nama/ID properti unit; selalu cara "tarik ulang" (booking yang sudah tercatat dilewati),
+# tanpa laporan VHP / Rev Updates / status unit (itu tugas jalan unit biasa).
+RSV_MODE = os.environ.get("RSV_MODE") == "1"
+HOTEL_RE = re.compile(os.environ["HOTEL_PATTERN"], re.I) if os.environ.get("HOTEL_PATTERN") else None
+
+
 def process_message(raw, unit, render_pdf=True):
     """raw bytes -> (record, pdf_bytes, filename) atau (None, None, alasan) jika dilewati."""
     msg = email.message_from_bytes(raw, policy=email.policy.default)
@@ -833,6 +840,9 @@ def process_message(raw, unit, render_pdf=True):
         if pt.strip():
             lines = lines + text_to_lines(pt)
     L = Lines(lines)
+    # 29 Des 2026: kotak email bersama (reservation@ menerima voucher 4 unit) -> hanya email untuk hotel unit ini
+    if HOTEL_RE and not HOTEL_RE.search(subject + "\n" + L.text):
+        return None, None, "hotel lain (kotak email bersama)"
     # Filter: hanya email voucher/booking
     s_low = subject.lower()
     if key == "AGODA" and not re.search(r"id pesanan|booking id|pemesanan|reservation|booking confirmation|dibatalkan|cancel", s_low):
@@ -1552,7 +1562,7 @@ def run(dry_run=False):
 
     # Status unit dari Apps Script: kapan terakhir berhasil jalan + sampai mana email lama sudah ditarik ulang
     state = {}
-    if not dry_run:
+    if not dry_run and not RSV_MODE:
         try:
             state = gas_post({"action": "state", "unit": unit}, retries=2).get("state") or {}
         except Exception as e:
@@ -1568,11 +1578,12 @@ def run(dry_run=False):
             pass
     # TARIK ULANG EMAIL LAMA (lookback > 7 hari, atau > 14 hari bila diperpanjang otomatis): hanya voucher yang
     # check-in-nya maks. 15 hari lalu/ke depan yang disimpan; email lain dilewati tanpa dicatat.
-    backfill = days > (14 if auto_ext else 7)
+    backfill = days > (14 if auto_ext else 7) or RSV_MODE
     # tarik ulang (manual / unit baru / sistem sempat berhenti) memang lama -> batasnya lebih longgar
     bf_aktif = str(state.get("bf_date") or "") > str(state.get("bf_target") or "") and bool(state.get("bf_target"))
     if not dry_run:
-        _vhp_semua_unit(dry_run)
+        if not RSV_MODE:
+            _vhp_semua_unit(dry_run)
         _T0 = time.time()   # 17 Nov 2026: waktu baca laporan VHP semua unit tidak memotong jatah unit pertama (Lite)
         _pasang_batas_unit(unit, BF_STOP_MENIT + 8 if (backfill or manual or bf_aktif) else UNIT_MAKS_MENIT)
     since = today - dt.timedelta(days=days)
@@ -1611,7 +1622,7 @@ def run(dry_run=False):
     # satu jendela per jalan, sampai tanggal target yang ditetapkan Apps Script.
     bf_new = ""
     bf_date, bf_target = str(state.get("bf_date") or ""), str(state.get("bf_target") or "")
-    if (not dry_run and not manual and bf_date and bf_target and bf_date > bf_target
+    if (not dry_run and not manual and not RSV_MODE and bf_date and bf_target and bf_date > bf_target
             and time.time() - _T0 < BF_MAX_MENIT * 60):
         try:
             d1 = dt.date.fromisoformat(bf_date)
@@ -1624,8 +1635,9 @@ def run(dry_run=False):
     M.logout()
     if M.ulang:
         log(f"   ↻ login ulang email: {M.ulang}x")
-    arrival_sync(unit, dry_run)
-    if not dry_run:   # salin voucher tamu in-house ke folder Rev Updates (tim owner), nama file = nomor kamar
+    if not RSV_MODE:
+        arrival_sync(unit, dry_run)
+    if not dry_run and not RSV_MODE:   # salin voucher tamu in-house ke folder Rev Updates (tim owner), nama file = nomor kamar
         try:          # sekaligus lapor: jalan ini berhasil (ok) + sampai mana email lama sudah ditarik (bf_date)
             rev = gas_post({"action": "rev_sync", "unit": unit, "ok": stats["error"] == 0 and bdays == 0,
                             "bf_date": bf_new}, retries=1).get("rev") or {}

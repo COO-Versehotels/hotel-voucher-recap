@@ -94,3 +94,51 @@ jobs:
           IMAP_USER: ${{ secrets.IMAP_USER_LUXE }}
           IMAP_PASS: ${{ secrets.IMAP_PASS_LUXE }}
         run: if [ -z "$IMAP_PASS" ] || [ -z "$IMAP_USER" ] || [ -z "$IMAP_HOST" ]; then echo "Secret belum diisi, dilewati"; else python collector.py; fi
+
+      # 29 Des 2026: kotak email bersama reservation@ (Central Reservations) juga menerima voucher OTA 4 unit.
+      # Voucher yang tidak masuk inbox unit diambil dari sini; email disaring per hotel (HOTEL_PATTERN),
+      # booking yang sudah tercatat dari inbox unit dilewati (cara tarik ulang).
+      - name: Email reservasi bersama -> Verse Lite Gajah Mada
+        if: always()
+        env:
+          UNIT_NAME: "Verse Lite Gajah Mada"
+          RSV_MODE: "1"
+          HOTEL_PATTERN: "gajah ?mada|verse lite|1632391|2045593|10028056"
+          IMAP_HOST: ${{ secrets.IMAP_HOST_VH }}
+          IMAP_PORT: "993"
+          IMAP_USER: ${{ secrets.IMAP_USER_RSV }}
+          IMAP_PASS: ${{ secrets.IMAP_PASS_RSV }}
+        run: if [ -z "$IMAP_PASS" ] || [ -z "$IMAP_USER" ] || [ -z "$IMAP_HOST" ]; then echo "Secret belum diisi, dilewati"; else python collector.py; fi
+      - name: Email reservasi bersama -> Oak Tree Mahakam Blok M
+        if: always()
+        env:
+          UNIT_NAME: "Oak Tree Mahakam Blok M"
+          RSV_MODE: "1"
+          HOTEL_PATTERN: "oak ?tree|461895|544160|10007021"
+          IMAP_HOST: ${{ secrets.IMAP_HOST_VH }}
+          IMAP_PORT: "993"
+          IMAP_USER: ${{ secrets.IMAP_USER_RSV }}
+          IMAP_PASS: ${{ secrets.IMAP_PASS_RSV }}
+        run: if [ -z "$IMAP_PASS" ] || [ -z "$IMAP_USER" ] || [ -z "$IMAP_HOST" ]; then echo "Secret belum diisi, dilewati"; else python collector.py; fi
+      - name: Email reservasi bersama -> Verse Hotel Cirebon
+        if: always()
+        env:
+          UNIT_NAME: "Verse Hotel Cirebon"
+          RSV_MODE: "1"
+          HOTEL_PATTERN: "cirebon|1254483|1850450|10015654"
+          IMAP_HOST: ${{ secrets.IMAP_HOST_VH }}
+          IMAP_PORT: "993"
+          IMAP_USER: ${{ secrets.IMAP_USER_RSV }}
+          IMAP_PASS: ${{ secrets.IMAP_PASS_RSV }}
+        run: if [ -z "$IMAP_PASS" ] || [ -z "$IMAP_USER" ] || [ -z "$IMAP_HOST" ]; then echo "Secret belum diisi, dilewati"; else python collector.py; fi
+      - name: Email reservasi bersama -> Verse Luxe Hotel Wahid Hasyim
+        if: always()
+        env:
+          UNIT_NAME: "Verse Luxe Hotel Wahid Hasyim"
+          RSV_MODE: "1"
+          HOTEL_PATTERN: "wahid hasyim|verse luxe|2640464|2283761|10036666"
+          IMAP_HOST: ${{ secrets.IMAP_HOST_VH }}
+          IMAP_PORT: "993"
+          IMAP_USER: ${{ secrets.IMAP_USER_RSV }}
+          IMAP_PASS: ${{ secrets.IMAP_PASS_RSV }}
+        run: if [ -z "$IMAP_PASS" ] || [ -z "$IMAP_USER" ] || [ -z "$IMAP_HOST" ]; then echo "Secret belum diisi, dilewati"; else python collector.py; fi

@@ -100,6 +100,8 @@ def _e(e):
         return str(e)
     t = str(e)
     kode = re.search(r"HTTP Error \d{3}|timed out|timeout|Connection (?:reset|refused)|EOF", t, re.I)
+    imap = re.search(r"\[([A-Z][A-Z-]{3,40})\]|(Invalid credentials|Web login required|Application-specific password required|Too many simultaneous connections|Account exceeded)", t)   # 30 Des 2026: kode server email (aman, tanpa data tamu)
+    if imap and not kode: return type(e).__name__ + " (IMAP " + (imap.group(1) or imap.group(2)) + ")"
     return type(e).__name__ + (f" ({kode.group(0)})" if kode else "")
 
 

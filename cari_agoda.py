@@ -57,5 +57,7 @@ if __name__ == "__main__":
     try:
         main()
     except Exception as e:
-        print("FATAL:", type(e).__name__, flush=True)
+        import re as _re
+        _k = _re.search(r"\[([A-Z][A-Z-]{3,40})\]|(Invalid credentials|Too many simultaneous connections|Account exceeded)", str(e))   # kode server email saja (tanpa data tamu)
+        print("FATAL:", type(e).__name__ + (" (IMAP " + (_k.group(1) or _k.group(2)) + ")" if _k else ""), flush=True)
         sys.exit(1)
